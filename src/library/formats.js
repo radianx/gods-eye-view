@@ -974,6 +974,19 @@ export async function loadLibraryDataset(
     );
     candidates.push(...parsed.candidates);
   }
+  // Fixed inventory (#1143): check the entire feed before the display cap.
+  if (entry.id === 'buenos-aires-enforcement-cameras') {
+    const [west, south, east, north] = entry.coverage.bbox;
+    let usable = false;
+    for (const { geometry } of candidates) {
+      if (!validLibraryGeometry(geometry)) continue;
+      const [lon, lat] = geometry.coordinates;
+      if (lon < west || lon > east || lat < south || lat > north)
+        throw new LibraryFormatError('camera outside CABA coverage');
+      usable = true;
+    }
+    if (!usable) throw new LibraryFormatError('no usable cameras');
+  }
   const bounded = boundLibraryFeatures(candidates, {
     maxFeatures: source.maxFeatures,
     display,
