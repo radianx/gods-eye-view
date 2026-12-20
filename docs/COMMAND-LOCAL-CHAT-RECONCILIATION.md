@@ -1,6 +1,7 @@
 # COMMAND / local typed CHAT reconciliation (review branch)
 
-Base: radianx #1331 at 5a924e67b00482f55e81ab6ba9afa75349b556ae.
+Original base: radianx #1331 at 5a924e67b00482f55e81ab6ba9afa75349b556ae.
+Reconciled with current standalone #1331 at 3e7b9aa8137f7bff9571c10e4ee061f0d53c549f; retains the temporal coverage result regression from 059dc3c4.
 CHAT changes adapted from CaliMiller #1823 at 561e31fd7feeec3e547860b78c40fde5d18f9a02 (2026-12-19).
 The three CHAT runtime/test files had identical pre-change blobs on the COMMAND
 head and #1823's base, so the CHAT changes can be carried without replacing
@@ -39,6 +40,10 @@ npm run format:check
 npm test
 ```
 
-The branch is a review candidate, not a claim of passing CI or real-model/OAuth
-validation. Keep the original PR head unchanged until these gates and an
-operator-controlled local endpoint smoke test pass.
+Focused offline validation on Node 24.24.0: 170 tests passed (zero failures or
+skips) using exact GitHub blobs for the seven test files and their transitive
+source imports. The standalone COMMAND-only variant passed 168 tests with
+original CHAT code; its five owned changes were published to #1331. This review
+branch retains the separate #1823 implementation. Full checkout build, formatting,
+repository-wide tests, hosted CI, and real-model/OAuth smoke tests remain unverified.
+Do not merge either PR solely on this focused evidence.
