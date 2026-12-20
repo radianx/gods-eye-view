@@ -54,6 +54,7 @@ export function createTextChatHandler({
   parse,
   fetchImpl = (...args) => fetch(...args),
   resolveApiKey,
+  isSecretApiKey = () => true,
   resolveHost = () => process.env.HOST,
   resolveAllowedHosts = () => process.env.GEV_ALLOWED_HOSTS,
   resolveRateLimit = () =>
@@ -64,6 +65,7 @@ export function createTextChatHandler({
   // Returns { error, code } when the route must refuse before any key is used.
   refuse = () => null,
   now = Date.now,
+  // Milliseconds, or a function returning them, read per request.
   timeoutMs = 60000,
 } = {}) {
   let limiter;
@@ -95,7 +97,10 @@ export function createTextChatHandler({
     };
     req.once('aborted', disconnect);
     res.once('close', disconnect);
-    const timer = setTimeout(() => lifetime.abort(), timeoutMs);
+    const timer = setTimeout(
+      () => lifetime.abort(),
+      typeof timeoutMs === 'function' ? timeoutMs() : timeoutMs,
+    );
     timer.unref?.();
     let response;
     let usage = null;
@@ -198,7 +203,10 @@ export function createTextChatHandler({
       lifetime.signal.throwIfAborted();
       usage = parseUsage(provider, data);
       const result = parse(data);
-      if (!result || JSON.stringify(result).includes(apiKey))
+      if (
+        !result ||
+        (isSecretApiKey(apiKey) && JSON.stringify(result).includes(apiKey))
+      )
         return reply(502, { error: FAILURE, usage });
       reply(200, { ...result, usage });
     } catch (error) {
