@@ -195,7 +195,7 @@ export function createOpenAiChatHandler({
     resolveProviderRateLimit,
     providerPerMin: OPENAI_DEFAULT_PER_MIN,
     // Chat can only bill the API key, which this operator lock forbids. A
-    // chat server of your own bills nothing, so the lock does not reach it.
+    // separately configured chat server uses its own credential policy.
     refuse() {
       if (endpoint.invalid) return { error: 'Chat unavailable' };
       if (endpoint.local) return null;
@@ -263,16 +263,21 @@ export function createOpenAiChatHandler({
       if (!raw) return null;
       if (raw.tool_calls != null && !Array.isArray(raw.tool_calls)) return null;
       const text =
-        typeof raw.content === 'string'
+        endpoint.local && typeof raw.content === 'string'
           ? raw.content.replace(THINKING, '')
           : raw.content;
       const content = {
         role: raw.role,
-        content: text || null,
+        content: text ?? null,
         ...(raw.tool_calls?.length
-          ? { tool_calls: raw.tool_calls.map(callFields) }
+          ? {
+              tool_calls: endpoint.local
+                ? raw.tool_calls.map(callFields)
+                : raw.tool_calls,
+            }
           : {}),
       };
+      if (endpoint.local && content.content === '') content.content = null;
       if (
         !assistantShape(content) ||
         (!content.content && !content.tool_calls?.length)
