@@ -1,7 +1,7 @@
 # COMMAND / local typed CHAT reconciliation (review branch)
 
 Original base: radianx #1331 at 5a924e67b00482f55e81ab6ba9afa75349b556ae.
-Reconciled with current standalone #1331 at 5fe1dc7027560aac5809ec221f51aacbe90bc932; retains the temporal coverage result regression from 059dc3c4.
+Reconciled with current standalone #1331 at 9312bf56e904c08c76245c22ba733177b321f42a; retains the temporal coverage result regression from 059dc3c4.
 CHAT changes adapted from CaliMiller #1823 at 561e31fd7feeec3e547860b78c40fde5d18f9a02 (2026-12-19).
 The three CHAT runtime/test files had identical pre-change blobs on the COMMAND
 head and #1823's base, so the CHAT changes can be carried without replacing
@@ -49,3 +49,7 @@ The OpenAI provider boundary now declares the shared helper. Full checkout build
 whole-repository formatting/boundary checks, repository-wide tests, hosted CI and
 real-model/OAuth smoke tests remain unverified.
 Do not merge either PR solely on this focused evidence.
+
+Both branches also include upstream main 10c6918f. The focused test counts
+above apply to the prior isolated runtime validation; the upstream merge was
+checked by exact tree/patch comparison and formatting, not a fresh full suite.
