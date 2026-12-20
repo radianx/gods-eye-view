@@ -943,3 +943,41 @@ test('custom CHAT never uses an injected cloud resolver or leaks the placeholder
   assert.equal(authorization, 'Bearer local');
   assert.equal(cloudCalls, 0);
 });
+
+test('custom CHAT compatibility does not weaken hosted or local tool validation', async (t) => {
+  for (const local of [false, true]) {
+    const environment = local
+      ? { OPENAI_CHAT_BASE_URL: 'http://ollama.lan:11434/v1' }
+      : {};
+    const reply = providers.openai.reply();
+    const message = reply.choices[0].message;
+    const call = message.tool_calls[0];
+    const f = await fixture(
+      t,
+      providers.openai,
+      async () => Response.json(reply),
+      { environment },
+    );
+    for (const malformed of [false, 0, {}, []]) {
+      message.content = malformed;
+      assert.equal((await f.send()).status, 502);
+    }
+    message.content = '';
+    message.tool_calls = [{ ...call, index: 0 }];
+    const response = await f.send();
+    assert.equal(response.status, local ? 200 : 502);
+    if (local) {
+      const body = await response.json();
+      assert.equal(body.content.content, null);
+      assert.deepEqual(body.content.tool_calls, [call]);
+      message.tool_calls[0].function = { ...call.function, arguments: '{}' };
+      const invalid = await f.send();
+      assert.equal(invalid.status, 200);
+      assert.equal((await invalid.json()).invalidCalls.length, 1);
+    }
+    message.tool_calls = [call, call];
+    assert.equal((await f.send()).status, 502);
+    message.tool_calls = {};
+    assert.equal((await f.send()).status, 502);
+  }
+});
