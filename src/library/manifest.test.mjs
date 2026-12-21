@@ -189,6 +189,43 @@ test('coverage needs global, countries or a valid bbox', () => {
   );
 });
 
+test('fixed point coverage enforcement is an explicit boolean with a bbox', () => {
+  const coverage = { bbox: [-10, -10, 10, 10] };
+  const source = { ...dataset().source, enforceCoverage: true };
+  assert.equal(validateLibraryManifest(dataset({ coverage, source })).ok, true);
+  assert.ok(
+    validateLibraryManifest(dataset({ source })).errors.includes(
+      'source.enforceCoverage needs coverage.bbox',
+    ),
+  );
+  assert.ok(
+    validateLibraryManifest(
+      dataset({ coverage, source: { ...source, enforceCoverage: 'true' } }),
+    ).errors.includes('source.enforceCoverage must be a boolean'),
+  );
+  assert.equal(
+    validateLibraryManifest(
+      dataset({ source: { ...source, enforceCoverage: false } }),
+    ).ok,
+    true,
+  );
+  for (const format of ['grid', 'geoparquet']) {
+    assert.ok(
+      validateLibraryManifest(
+        dataset({ coverage, source: { ...source, format } }),
+      ).errors.includes('source.enforceCoverage needs a fixed point dataset'),
+    );
+  }
+  assert.ok(
+    validateLibraryManifest(
+      dataset({
+        coverage,
+        source: { ...source, format: 'arcgis', view: { maxAltitudeM: 1000 } },
+      }),
+    ).errors.includes('source.enforceCoverage needs a fixed point dataset'),
+  );
+});
+
 test('catalog validation rejects duplicate ids', () => {
   const result = validateLibraryCatalog([dataset(), dataset()]);
   assert.equal(result.ok, false);

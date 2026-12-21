@@ -12,6 +12,7 @@
     "format": "csv",
     "url": "https://cdn.buenosaires.gob.ar/datosabiertos/datasets/transporte-y-obras-publicas/camaras-fijas-control-vehicular/camaras-fijas-de-control-vehicular.csv",
     "fetch": "proxied",
+    "enforceCoverage": true,
     "columns": { "lat": "latitud", "lon": "longitud" },
     "csv": { "delimiter": ";", "decimal": "," },
     "cacheSeconds": 86400,

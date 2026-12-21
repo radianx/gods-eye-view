@@ -206,6 +206,7 @@ const SOURCE_KEYS = new Set([
   'minZoom',
   'maxZoom',
   'bounded',
+  'enforceCoverage',
   'encoding',
   'tileSize',
   'key',
@@ -367,6 +368,22 @@ function checkSource(entry, errors) {
     errors.push(`source.format must be one of ${formats.join(', ')}`);
   if (!libraryUpstreamUrl(source.url))
     errors.push('source.url must be an https URL without credentials');
+  if (source.enforceCoverage !== undefined) {
+    if (typeof source.enforceCoverage !== 'boolean')
+      errors.push('source.enforceCoverage must be a boolean');
+    else if (source.enforceCoverage) {
+      if (
+        kind !== 'dataset' ||
+        !['csv', 'json', 'geojson', 'geojsonl', 'arcgis'].includes(
+          source.format,
+        ) ||
+        source.view !== undefined
+      )
+        errors.push('source.enforceCoverage needs a fixed point dataset');
+      if (!validBbox(entry.coverage?.bbox))
+        errors.push('source.enforceCoverage needs coverage.bbox');
+    }
+  }
   if (kind === 'pack') return;
   if (!FETCH_MODES.includes(source.fetch))
     errors.push(`source.fetch must be one of ${FETCH_MODES.join(', ')}`);

@@ -956,10 +956,10 @@ export async function loadLibraryDataset(
       const parsed = parseLibraryBody('arcgis', await readPage(url, budget));
       candidates.push(...parsed.candidates);
       if (!parsed.exceededTransferLimit || !parsed.candidates.length) break;
-      // The upstream holds more than was read: stopping here, at the
-      // feature cap or the last page, leaves the dataset partial.
+      // Stop at the feature cap unless coverage filtering may discard rows.
+      // The page and byte caps still apply to fixed inventories.
       if (
-        candidates.length >= source.maxFeatures ||
+        (!source.enforceCoverage && candidates.length >= source.maxFeatures) ||
         page === source.maxPages - 1
       ) {
         truncated = true;
@@ -974,27 +974,31 @@ export async function loadLibraryDataset(
     );
     candidates.push(...parsed.candidates);
   }
-  // Fixed inventory (#1143): check the entire feed before the display cap.
-  if (entry.id === 'buenos-aires-enforcement-cameras') {
+  // Fixed point inventories opt in to their declared coverage before ranking
+  // or the display cap. A bad row must not take the inventory down.
+  let eligible = candidates;
+  let coverageDropped = 0;
+  if (source.enforceCoverage) {
     const [west, south, east, north] = entry.coverage.bbox;
-    let usable = false;
-    for (const { geometry } of candidates) {
-      if (!validLibraryGeometry(geometry)) continue;
+    eligible = candidates.filter((candidate) => {
+      const geometry = candidate?.geometry;
+      if (geometry?.type !== 'Point' || !validLibraryGeometry(geometry))
+        return false;
       const [lon, lat] = geometry.coordinates;
-      if (lon < west || lon > east || lat < south || lat > north)
-        throw new LibraryFormatError('camera outside CABA coverage');
-      usable = true;
-    }
-    if (!usable) throw new LibraryFormatError('no usable cameras');
+      return lon >= west && lon <= east && lat >= south && lat <= north;
+    });
+    coverageDropped = candidates.length - eligible.length;
+    if (!eligible.length)
+      throw new LibraryFormatError('no usable points inside coverage.bbox');
   }
-  const bounded = boundLibraryFeatures(candidates, {
+  const bounded = boundLibraryFeatures(eligible, {
     maxFeatures: source.maxFeatures,
     display,
   });
   return {
     type: 'FeatureCollection',
     features: bounded.features,
-    dropped: bounded.dropped,
+    dropped: coverageDropped + bounded.dropped,
     truncated: truncated || bounded.truncated,
   };
 }
